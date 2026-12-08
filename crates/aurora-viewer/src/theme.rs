@@ -53,19 +53,19 @@ impl Default for Theme {
     /// the shared hierarchy documented in `docs/BRANDING.md`.
     fn default() -> Self {
         Theme {
-            violet: "#8B5CF6".into(),
-            indigo: "#4F46E5".into(),
+            violet: "#FF782C".into(),
+            indigo: "#C94B16".into(),
             teal: "#5EEAD4".into(),
-            navy: "#070B1F".into(),
-            panel: "#252830".into(),
-            bar: "#1B1E26".into(),
-            field: "#181B23".into(),
-            raised: "#363B47".into(),
-            violet_light: "#A78BFA".into(),
-            violet_pale: "#C4B5FD".into(),
-            ink: "#E8EDFB".into(),
-            muted: "#9AA6C6".into(),
-            muted_dim: "#6F7BA0".into(),
+            navy: "#101216".into(),
+            panel: "#242831".into(),
+            bar: "#17191F".into(),
+            field: "#14161B".into(),
+            raised: "#343943".into(),
+            violet_light: "#FFAC73".into(),
+            violet_pale: "#FFD1B3".into(),
+            ink: "#F4F5F7".into(),
+            muted: "#A4A9B3".into(),
+            muted_dim: "#858B97".into(),
             amber: "#FCD34D".into(),
             rose: "#F472B6".into(),
             danger: "#F87171".into(),
@@ -73,7 +73,7 @@ impl Default for Theme {
             warn: "#FB923C".into(),
             danger_dim: "#A85252".into(),
             indigo_light: "#818CF8".into(),
-            on_accent: "#FFFFFF".into(),
+            on_accent: "#101216".into(),
             panel_alpha: 230,
             button_radius: 5,
             window_radius: 3,
@@ -429,9 +429,9 @@ mod tests {
     #[test]
     fn ime_composition_underlines_the_active_segment_without_a_selection_background() {
         let light = Theme {
-            ink: "#151515".into(),
-            muted: "#555555".into(),
-            field: "#FAFAFA".into(),
+            ink: "#F4F5F7".into(),
+            muted: "#A4A9B3".into(),
+            field: "#14161B".into(),
             ..Theme::default()
         };
         for theme in [Theme::default(), light] {
