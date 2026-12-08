@@ -23,7 +23,7 @@ fn main() {
     let tag = std::env::var("AURORA_VERSION_TAG").ok();
     let description = git(
         &root,
-        &["describe", "--tags", "--match", "v[0-9]*.[0-9]*.[0-9]*", "--long", "--abbrev=9"],
+        &["describe", "--tags", "--match", "kinetic-v[0-9]*.[0-9]*.[0-9]*", "--long", "--abbrev=9"],
     );
     let commit = git(&root, &["rev-parse", "--short=9", "HEAD"]);
     let count = git(&root, &["rev-list", "--count", "HEAD"])
@@ -38,7 +38,7 @@ fn main() {
     // normal startup; aurora-updater requires an isolated loopback fixture.
     let version = build_support::resolve(
         fixture.as_deref().or(tag.as_deref()),
-        if fixture.is_some() { None } else { description.as_deref() },
+        if fixture.is_some() { None } else { description.as_deref().and_then(|d| d.strip_prefix("kinetic-")) },
         count,
         commit.as_deref(),
     )
