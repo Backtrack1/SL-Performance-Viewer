@@ -276,7 +276,7 @@ mod win {
             let Some(exe) = command_exe(&command) else {
                 continue;
             };
-            let aurora = exe.file_name().is_some_and(|n| n.eq_ignore_ascii_case("aurora-viewer.exe"));
+            let aurora = exe.file_name().is_some_and(|n| n.eq_ignore_ascii_case("kinetic-viewer.exe"));
             if aurora && !exe.exists() {
                 log::info!("{scheme} links: the registered viewer moved");
                 if let Err(e) = register_scheme(scheme) {

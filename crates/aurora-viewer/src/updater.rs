@@ -182,10 +182,10 @@ pub struct Updater {
     pub packaged: bool,
 }
 
+// Kinetic: Disable inherited viewer update checks
+// until our independent update service is implemented.
 pub fn checks_enabled() -> bool {
-    std::env::var_os("AURORA_DEMO").is_none()
-        && (aurora_updater::test_environment().is_some()
-            || (env!("AURORA_BUILD_PROFILE") == "release" && published_version(aurora_version::version())))
+    false
 }
 
 /// A version the Release workflow published: a stable one, or a beta. A
