@@ -73,6 +73,45 @@ pub(crate) fn fmt_rate(kbps: f32) -> String {
     }
 }
 
+// Kinetic Pulse: advanced frame pacing statistics.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct PulseStats {
+    one_percent_low_fps: f32,
+    p99_ms: f32,
+    slow_frames: usize,
+}
+
+fn pulse_stats(frames: &VecDeque<f32>) -> Option<PulseStats> {
+    let mut samples: Vec<f32> = frames
+        .iter()
+        .copied()
+        .filter(|ms| ms.is_finite() && *ms > 0.0)
+        .collect();
+
+    if samples.len() < 100 {
+        return None;
+    }
+
+    samples.sort_by(f32::total_cmp);
+
+    let count = samples.len();
+    let slow_count = count.div_ceil(100);
+    let slowest = &samples[count - slow_count..];
+
+    let slow_avg =
+        slowest.iter().sum::<f32>() / slow_count as f32;
+
+    let p99_index = (count * 99).div_ceil(100) - 1;
+
+    Some(PulseStats {
+        one_percent_low_fps: 1000.0 / slow_avg,
+        p99_ms: samples[p99_index],
+        slow_frames: samples.iter()
+            .filter(|&&ms| ms > 50.0)
+            .count(),
+    })
+}
+
 fn fps_of(ms: f32) -> f32 {
     1000.0 / ms.max(0.1)
 }
@@ -196,6 +235,7 @@ pub struct PerfData {
     pub fps: f32,
     /// Frame times, refreshed with `fps`.
     pub frames: FrameStats,
+    pulse: Option<PulseStats>,
     last_fps_update: Instant,
     frames_since: u32,
     /// Counters at the last rate sample; None before the first frame (the
@@ -235,6 +275,7 @@ impl Default for PerfData {
             frame_ms: VecDeque::with_capacity(HISTORY),
             fps: 0.0,
             frames: FrameStats::default(),
+            pulse: None,
             last_fps_update: Instant::now(),
             frames_since: 0,
             net_prev: None,
@@ -305,6 +346,7 @@ impl PerfData {
             self.frames_since = 0;
             self.last_fps_update = Instant::now();
             self.frames = frame_stats(&self.frame_ms);
+            self.pulse = pulse_stats(&self.frame_ms);
             self.gpu_shown = self.gpu;
             self.cpu_shown = self.cpu;
             self.render_thread_shown = self.render_thread;
@@ -644,7 +686,27 @@ fn headline(ui: &mut egui::Ui, p: &Palette, d: &PerfData) {
                     );
                 }
                 None => {
-                    ui.label(RichText::new(format!("{:.1} ms", d.frames.avg)).size(15.0).color(p.ink));
+                    ui.label(RichText::new(format!("{:.1} ms", d.frames.avg)).size(15.0).color(p.ink))
+    .on_hover_ui(|ui| {
+        ui.heading("Kinetic Pulse");
+
+        if let Some(pulse) = d.pulse {
+            ui.label(format!(
+                "1% low: {:.1} FPS",
+                pulse.one_percent_low_fps
+            ));
+            ui.label(format!(
+                "P99 frame time: {:.2} ms",
+                pulse.p99_ms
+            ));
+            ui.label(format!(
+                "Frames over 50 ms: {}",
+                pulse.slow_frames
+            ));
+        } else {
+            ui.label("Collecting frame samples...");
+        }
+    });
                     ui.label(
                         RichText::new(aurora_i18n::tr!(
                             "status-min-max",
@@ -1030,5 +1092,39 @@ mod tests {
         assert!(parts.iter().all(|&x| x >= 0.0));
         assert_eq!(parts[3], 0.0);
         assert_eq!(parts[6], 0.0);
+    }
+}
+
+
+#[cfg(test)]
+mod kinetic_pulse_tests {
+    use super::*;
+
+    #[test]
+    fn stable_frame_pacing() {
+        let frames = VecDeque::from(vec![10.0; 200]);
+        let pulse = pulse_stats(&frames).unwrap();
+
+        assert_eq!(pulse.one_percent_low_fps, 100.0);
+        assert_eq!(pulse.p99_ms, 10.0);
+        assert_eq!(pulse.slow_frames, 0);
+    }
+
+    #[test]
+    fn detects_slow_frames() {
+        let mut frames = VecDeque::from(vec![10.0; 198]);
+        frames.push_back(100.0);
+        frames.push_back(100.0);
+
+        let pulse = pulse_stats(&frames).unwrap();
+
+        assert_eq!(pulse.one_percent_low_fps, 10.0);
+        assert_eq!(pulse.slow_frames, 2);
+    }
+
+    #[test]
+    fn insufficient_samples() {
+        let frames = VecDeque::from(vec![10.0; 20]);
+        assert!(pulse_stats(&frames).is_none());
     }
 }

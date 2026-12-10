@@ -139,10 +139,24 @@ impl<'a> Batch<'a> {
         let jobs = self.jobs.into_inner();
         let started = Instant::now();
         let made: Vec<OnceLock<wgpu::RenderPipeline>> = jobs.iter().map(|_| OnceLock::new()).collect();
-        let workers = std::thread::available_parallelism()
-            .map_or(4, std::num::NonZero::get)
-            .min(MAX_WORKERS)
-            .min(jobs.len());
+// Kinetic Scheduler: experimental pipeline worker budget.
+let available = std::thread::available_parallelism()
+    .map_or(4, std::num::NonZero::get);
+
+let worker_budget = std::env::var("KINETIC_PIPELINE_WORKERS")
+    .ok()
+    .and_then(|value| value.parse::<usize>().ok())
+    .filter(|&value| (1..=MAX_WORKERS).contains(&value))
+    .unwrap_or(MAX_WORKERS);
+
+let workers = available
+    .min(worker_budget)
+    .min(jobs.len());
+
+log::info!(
+    "Kinetic Scheduler: available={available}, budget={worker_budget}, workers={workers}"
+);
+
         let parent = crate::gpu_alloc::enclosing();
         // the workers take this thread's cache, its scope's on a renderer's
         // pipeline worker (pipeline_cache::enter)
